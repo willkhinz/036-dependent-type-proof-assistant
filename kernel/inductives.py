@@ -114,8 +114,6 @@ def process_data(name, params, indices, level, ctor_specs):
         if cn in seen or cn in GLOBAL_ENV:
             raise DeclError(f"duplicate constructor/global name {cn}")
         seen.add(cn)
-    if not ctor_specs:
-        raise DeclError(f"inductive {name}: at least one constructor required")
 
     # -- validate header telescopes -----------------------------------------
     oc = OpenCtx()

@@ -316,11 +316,14 @@ def quote(v: Value, lvl: int) -> Term:
                 t = Snd(t)
         return t
     if c is VPi:
-        return Pi(quote(v.a, lvl), quote(v.cl.apply(VVar(lvl)), lvl + 1))
+        return Pi(quote(v.a, lvl),
+                  quote(v.cl.apply(_fresh(lvl)), lvl + 1))
     if c is VLam:
-        return Lam(quote(v.a, lvl), quote(v.cl.apply(VVar(lvl)), lvl + 1))
+        return Lam(quote(v.a, lvl),
+                   quote(v.cl.apply(_fresh(lvl)), lvl + 1))
     if c is VSigma:
-        return Sigma(quote(v.a, lvl), quote(v.cl.apply(VVar(lvl)), lvl + 1))
+        return Sigma(quote(v.a, lvl),
+                     quote(v.cl.apply(_fresh(lvl)), lvl + 1))
     if c is VPair:
         return Pair(quote(v.a, lvl), quote(v.b, lvl))
     if c is VCtor:

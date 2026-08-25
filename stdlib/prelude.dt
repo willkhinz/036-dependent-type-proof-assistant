@@ -1,0 +1,98 @@
+-- prelude.dt -- core data types and operations
+-- Everything here is constructive: no axioms, no postulates.
+
+-- ---------------------------------------------------------------- Naturals
+data Nat : Type where
+| zero : Nat
+| succ : Nat -> Nat
+
+def plus : Nat -> Nat -> Nat :=
+  fun n m => Nat.rec (fun _ => Nat) m (fun k ih => succ ih) n
+
+def mult : Nat -> Nat -> Nat :=
+  fun n m => Nat.rec (fun _ => Nat) zero (fun k ih => plus m ih) n
+
+-- ---------------------------------------------------------------- Equality
+data Id (A : Type0) (a : A) : (y : A) -> Type0 where
+| refl : Id A a a
+
+def transport : {A : Type0} -> {x y : A} -> {P : A -> Type0} ->
+                Id A x y -> P x -> P y :=
+  fun A x y P p px =>
+    Id.rec A x (fun z _ => P z) px y p
+
+def cong : {A : Type0} -> {B : Type0} -> {f : A -> B} -> {x y : A} ->
+           Id A x y -> Id B (f x) (f y) :=
+  fun A B f x y p =>
+    Id.rec A x (fun z _ => Id B (f x) (f z)) (refl B (f x)) y p
+
+def idsym : {A : Type0} -> {x y : A} -> Id A x y -> Id A y x :=
+  fun A x y p =>
+    Id.rec A x (fun z q => Id A z x) (refl A x) y p
+
+def idtrans : {A : Type0} -> {x y z : A} -> Id A x y -> Id A y z ->
+              Id A x z :=
+  fun A x y z p q =>
+    Id.rec A y (fun w _ => Id A x w) p z q
+
+-- ---------------------------------------------------------------- Logic
+data False : Type0 where
+
+data True : Type0 where
+| tt : True
+
+def Not (A : Type0) : Type0 := A -> False
+
+data And (A : Type0) (B : Type0) : Type0 where
+| conj : A -> B -> And A B
+
+data Or (A : Type0) (B : Type0) : Type0 where
+| inl : A -> Or A B
+| inr : B -> Or A B
+
+def exfalso : {A : Type0} -> False -> A :=
+  fun A h => False.rec (fun _ => A) h
+
+-- ---------------------------------------------------------------- Lists
+data List (A : Type0) : Type0 where
+| nil : List A
+| cons : A -> List A -> List A
+
+def append : {A : Type0} -> List A -> List A -> List A :=
+  fun A xs ys =>
+    List.rec A (fun _ => List A) ys
+      (fun h t ih => cons A h ih) xs
+
+def length : {A : Type0} -> List A -> Nat :=
+  fun A xs =>
+    List.rec A (fun _ => Nat) zero (fun h t ih => succ ih) xs
+
+def map : {A : Type0} -> {B : Type0} -> (f : A -> B) -> List A -> List B :=
+  fun A B f xs =>
+    List.rec A (fun _ => List B) nil
+      (fun h t ih => cons B (f h) ih) xs
+
+def revAcc : {A : Type0} -> List A -> List A -> List A :=
+  fun A xs acc =>
+    List.rec A (fun _ => List A) acc
+      (fun h t ih => revAcc A t (cons A h acc)) xs
+
+def rev : {A : Type0} -> List A -> List A :=
+  fun A xs => revAcc A xs (nil A)
+
+-- ---------------------------------------------------------------- Vectors
+data Vec (A : Type0) : (n : Nat) -> Type0 where
+| vnil : Vec A zero
+| vcons : A -> (n : Nat) -> Vec A n -> Vec A (succ n)
+
+def pred : Nat -> Nat :=
+  fun n => Nat.rec (fun _ => Nat) zero (fun k ih => k) n
+
+def vlen : {A : Type0} -> (n : Nat) -> Vec A n -> Nat :=
+  fun A n v =>
+    Vec.rec A (fun m w => Nat) zero (fun a m w ih => succ m) n v
+
+def vtail : {A : Type0} -> (n : Nat) -> Vec A n -> Vec A (pred n) :=
+  fun A n v =>
+    Vec.rec A (fun m w => Vec A (pred m)) vnil
+      (fun a m w ih => w) n v

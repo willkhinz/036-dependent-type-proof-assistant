@@ -17,7 +17,7 @@ This module is part of the trusted computing base (TCB).
 
 from .syntax import (Sort, Var, Pi, Lam, App, Sigma, Pair, Fst, Snd, Const)
 from .nbe import (KernelError, VSort, VPi, VLam, VSigma, VPair, VVar,
-                  Closure, eval, conv, quote)
+                  VNeutral, Closure, eval, conv, quote)
 
 
 class TypeError_(KernelError):
@@ -132,11 +132,18 @@ def check(ctx: Ctx, t, expected: "Value"):
         ia = _whnf_is_type(ctx, t.a, "lambda domain")
         ann_v = eval(t.a, ctx.env())
         if not conv(ann_v, exp_n.a, len(ctx)):
+            import os
+            if os.environ.get("DTPA_DEBUG"):
+                print("LAM MISMATCH ctx=", [(n, repr(tv)[:40])
+                                            for n, tv in ctx.entries])
+                print("  ann term:", t.a)
+                print("  ann_v:", repr(ann_v)[:300])
+                print("  exp.a:", repr(exp_n.a)[:300])
             raise TypeError_(
                 f"lambda domain annotation {quote(ann_v, len(ctx))!r} does not "
                 f"match expected domain {quote(exp_n.a, len(ctx))!r}")
         lvl = len(ctx)
-        body_expected = exp_n.cl.apply(VVar(lvl))
+        body_expected = exp_n.cl.apply(VNeutral(VVar(lvl)))
         check(ctx.push("_", exp_n.a), t.b, body_expected)
         return
     if c is Pair:
