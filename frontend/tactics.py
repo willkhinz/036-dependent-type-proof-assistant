@@ -488,6 +488,11 @@ class Solver:
         dropped_desc = sorted(set(dropped_so_far), reverse=True)
         dropped_asc = sorted(dropped_desc)
 
+        import sys as _sys
+        print("DBG2 tgt", tgt_db, "dropped", dropped_asc,
+              "ctx", [e[0] for e in goal.ctx],
+              "ordered", [(it[0], it[1] if it[0]=='var' else it[2]) for it in ordered],
+              file=_sys.stderr)
         # motive now lives directly over the reduced context O
         o_ctx = [list(e) for i, e in enumerate(goal.ctx)
                  if i not in set(dropped_asc)]
@@ -753,11 +758,9 @@ def _ind_head_and_args(ty_v):
 
 
 def _find_local(ctx, name):
-    for off, e in enumerate(reversed(ctx)):
-        if True:
-            n = e[0]
-        if n == name:
-            return len(ctx) - 1 - off
+    for idx, e in enumerate(reversed(ctx)):
+        if e[0] == name:
+            return idx
     return None
 
 

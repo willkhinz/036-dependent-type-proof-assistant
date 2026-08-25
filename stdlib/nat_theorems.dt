@@ -1,0 +1,87 @@
+-- nat_theorems.dt -- arithmetic identities requiring induction
+
+theorem plus_n_zero : forall (n : Nat), Id Nat (plus n zero) n :=
+by
+  intro n;
+  induction n with
+  | zero => refl
+  | succ k ih => exact (cong {Nat} {Nat} {succ} {plus k zero} {k} ih)
+qed
+
+-- plus n (succ m) = succ (plus n m)
+theorem plus_succ_r : forall (n m : Nat),
+    Id Nat (plus n (succ m)) (succ (plus n m)) :=
+by
+  intros n m;
+  induction n with
+  | zero => refl
+  | succ k ih =>
+      exact (cong {Nat} {Nat} {succ} {plus k (succ m)} {succ (plus k m)} ih)
+qed
+
+theorem plus_zero_l : forall (n : Nat), Id Nat (plus zero n) n :=
+by
+  intro n;
+  refl
+qed
+
+-- commutativity of addition: nested induction + rewriting
+theorem plus_comm : forall (n m : Nat), Id Nat (plus n m) (plus m n) :=
+by
+  intros n m;
+  induction n with
+  | zero =>
+      rewrite (plus_n_zero m);
+      refl
+  | succ k ih =>
+      rewrite (plus_succ_r m k);
+      exact (cong {Nat} {Nat} {succ} {plus k zero} {k} ih)
+qed
+
+-- associativity of addition
+theorem plus_assoc : forall (a b c : Nat),
+    Id Nat (plus a (plus b c)) (plus (plus a b) c) :=
+by
+  intros a b c;
+  induction a with
+  | zero => refl
+  | succ k ih => exact (cong {Nat} {Nat} {succ} {plus k zero} {k} ih)
+qed
+
+-- multiplication
+def mult : Nat -> Nat -> Nat :=
+  fun n m => Nat.rec (fun _ => Nat) zero (fun k ih => plus m ih) n
+
+theorem mult_n_zero : forall (n : Nat), Id Nat (mult n zero) zero :=
+by
+  intro n;
+  induction n with
+  | zero => refl
+  | succ k ih => exact ih
+qed
+
+-- mult n (succ m) = plus (mult n m) n
+theorem mult_succ_r : forall (n m : Nat),
+    Id Nat (mult n (succ m)) (plus (mult n m) n) :=
+by
+  intros n m;
+  induction n with
+  | zero => refl
+  | succ k ih =>
+      rewrite (mult_succ_r k m);
+      rewrite (plus_succ_r (plus m (mult k m)) k);
+      exact (cong {Nat} {Nat} {succ} {plus m (plus (mult k m) k)} {plus (plus m (mult k m)) k} (plus_assoc m (mult k m) k))
+qed
+
+theorem mult_comm : forall (n m : Nat), Id Nat (mult n m) (mult m n) :=
+by
+  intros n m;
+  induction n with
+  | zero =>
+      rewrite (mult_n_zero m);
+      refl
+  | succ k ih =>
+      rewrite (mult_succ_r m k);
+      rewrite ih;
+      exact (plus_comm m (mult m k))
+qed

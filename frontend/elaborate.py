@@ -124,21 +124,52 @@ def _fvsnd(vp):
 
 
 def fquote(v, lvl):
-    if v.__class__ is K.VNeutral and v.head.__class__ is VMH:
-        t = Meta(v.head.mv)
+    """Readback that tolerates VMH-headed neutrals (metas) at any depth."""
+    c = v.__class__
+    if c is K.VSort:
+        return Sort(v.level)
+    if c is K.VVar:
+        return Var(lvl - 1 - v.level)
+    if c is VMH:
+        return Meta(v.mv)
+    if c is K.VNeutral:
+        h = v.head
+        if h.__class__ is VMH:
+            t = Meta(h.mv)
+        elif h.__class__ is K.VVar:
+            t = Var(lvl - 1 - h.level)
+        else:
+            t = Const(h.name)
         for op in v.spine:
             if op.__class__ is K.OpApp:
                 t = App(t, fquote(op.arg, lvl))
             elif op.__class__ is K.OpFst:
                 t = Fst(t)
-            elif op.__class__ is K.OpSnd:
-                t = Snd(t)
             else:
-                raise ElabError("bad spine op")
+                t = Snd(t)
         return t
-    if v.__class__ is VMH:
-        return Meta(v.mv)
-    return K.quote(v, lvl)
+    if c is K.VPi:
+        return Pi(fquote(v.a, lvl),
+                  fquote(v.cl.apply(K.VNeutral(K.VVar(lvl))), lvl + 1))
+    if c is K.VLam:
+        return Lam(fquote(v.a, lvl),
+                   fquote(v.cl.apply(K.VNeutral(K.VVar(lvl))), lvl + 1))
+    if c is K.VSigma:
+        return Sigma(fquote(v.a, lvl),
+                     fquote(v.cl.apply(K.VNeutral(K.VVar(lvl))), lvl + 1))
+    if c is K.VPair:
+        return Pair(fquote(v.a, lvl), fquote(v.b, lvl))
+    if c is K.VCtor:
+        t = Const(v.name)
+        for a in v.args:
+            t = App(t, fquote(a, lvl))
+        return t
+    if c is K.VRec:
+        t = Const(K.GLOBAL_ENV.rec_name(v.ind))
+        for a in v.args:
+            t = App(t, fquote(a, lvl))
+        return t
+    raise ElabError(f"fquote: unknown value {v!r}")
 
 
 # ---------------------------------------------------------------------------
@@ -335,11 +366,10 @@ class Elaborator:
     def check(self, ast, expected, ctx):
         term, ty = self._infer(ast, ctx, expected=expected)
         if ty is not None and not uconv(ty, expected, len(ctx)):
-            from frontend.parser import show_term
             raise ElabError(
                 f"elaboration type mismatch:\n  inferred: "
-                f"{K.quote(ty, len(ctx))}\n  expected: "
-                f"{K.quote(expected, len(ctx))}")
+                f"{fquote(ty, len(ctx))}\n  expected: "
+                f"{fquote(expected, len(ctx))}")
         return term
 
     # -- internals -------------------------------------------------------------
@@ -348,9 +378,8 @@ class Elaborator:
         return Meta(mv)
 
     def _resolve_local(self, name, ctx):
-        for off, lv in enumerate(reversed(ctx)):
+        for idx, lv in enumerate(reversed(ctx)):
             if lv.name == name:
-                idx = off
                 return Var(idx), ctx[len(ctx) - 1 - idx].ty
         return None, None
 
